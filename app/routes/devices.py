@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, status
+import structlog
 
 from app.models import (
     AlertResponse,
@@ -30,6 +31,8 @@ def get_service(session: Session = Depends(get_session, scope="function")) -> De
     responses={409: {"description": "Device ID already exists"}},
 )
 def register_device(device: DeviceCreate, service: DeviceService = Depends(get_service)):
+    logger = structlog.get_logger("netpulse.route")
+    logger.info("device_registration_requested", device_id=device.device_id)
     return service.register(device)
 
 
@@ -60,7 +63,13 @@ def get_device(device_id: str, service: DeviceService = Depends(get_service)):
 def update_device_status(
     device_id: str, update: StatusUpdate, service: DeviceService = Depends(get_service)
 ):
-    return service.update_status(device_id, update.status)
+    updated = service.update_status(device_id, update.status)
+    structlog.get_logger("netpulse.route").info(
+        "device_status_changed",
+        device_id=device_id,
+        status=updated.status,
+    )
+    return updated
 
 
 @router.get(

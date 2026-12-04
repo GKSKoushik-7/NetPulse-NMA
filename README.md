@@ -47,3 +47,15 @@ Expect 201. Run `PATCH /devices/{device_id}/status` with `RTR-101` and `{"status
 - Each request receives one SQLAlchemy `Session`. Successful requests commit once; exceptions roll back and close the session.
 
 Uvicorn is the ASGI server and `app.main:app` is the FastAPI ASGI application. ASGI supports async endpoints, including the non-mutating simulated probe. A synchronous SQLAlchemy lookup may block the async event loop, so this small lab accepts that trade-off; production code could move database work to sync route handlers or worker threads. WSGI is the older synchronous Python web interface that ASGI extends for async operation.
+
+## Structured logging and tracing
+
+NetPulse writes application events as one JSON object per line. Use `request_id` to correlate every event for one HTTP response, and use `device_id` to identify the device operation. A supplied `X-Request-ID` is returned only when it contains 1-64 letters, numbers, underscores or hyphens; otherwise a UUID is generated.
+
+Example fields:
+
+```json
+{"event":"device_status_changed","level":"info","timestamp":"2026-12-04T00:00:00Z","request_id":"lab-trace-401","device_id":"RTR-401","status":"offline"}
+```
+
+Use `INFO` for normal workflow events, `WARNING` for handled 404/409 errors, and `ERROR` for unexpected failures. Logs contain event names and safe identifiers only. Request bodies, query strings, passwords, tokens, API keys and authorization values must not be logged. Exact sensitive field names are masked as `***` by a final safety-net processor.

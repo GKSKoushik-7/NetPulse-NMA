@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.events import create_offline_alert
+import structlog
 from app.models import (
     AlertResponse,
     DeviceCreate,
@@ -26,7 +27,12 @@ class DeviceService:
     def register(self, device: DeviceCreate) -> DeviceResponse:
         if self.repository.get_device(device.device_id) is not None:
             raise DeviceAlreadyExistsError(device.device_id)
-        return self.repository.add_device(DeviceResponse(**device.model_dump()))
+        registered = self.repository.add_device(DeviceResponse(**device.model_dump()))
+        structlog.get_logger("netpulse.service").info(
+            "device_registered",
+            device_id=registered.device_id,
+        )
+        return registered
 
     def list(self) -> list[DeviceResponse]:
         return self.repository.list_devices()
