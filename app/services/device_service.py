@@ -34,8 +34,36 @@ class DeviceService:
         )
         return registered
 
-    def list(self) -> list[DeviceResponse]:
-        return self.repository.list_devices()
+    def list(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: str | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[DeviceResponse]:
+        devices = self.repository.list_devices()
+
+        if status is not None:
+            devices = [device for device in devices if device.status == status]
+        if device_type is not None:
+            devices = [device for device in devices if device.device_type == device_type]
+        if search:
+            needle = search.casefold()
+            devices = [
+                device
+                for device in devices
+                if needle in device.device_id.casefold()
+                or needle in device.name.casefold()
+                or needle in device.device_type.casefold()
+                or needle in str(device.ip_address).casefold()
+            ]
+
+        devices.sort(key=lambda device: device.device_id)
+        effective_limit = limit if limit is not None else (100 if offset > 0 else None)
+        if effective_limit is None:
+            return devices[offset:]
+        return devices[offset:offset + effective_limit]
 
     def get(self, device_id: str) -> DeviceResponse:
         device = self.repository.get_device(device_id)

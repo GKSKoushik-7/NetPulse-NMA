@@ -1,10 +1,12 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 
-DATABASE_URL = "sqlite:///./netpulse.db"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATABASE_URL = f"sqlite:///{PROJECT_ROOT / 'netpulse.db'}"
 
 engine = create_engine(
     DATABASE_URL,

@@ -23,6 +23,21 @@ Run the isolated tests from the project root:
 python -m pytest -q
 ```
 
+For the Hands-on 5 dashboard, seed the SQLite demo devices, keep Uvicorn running on port 8000, and start Vite in a second terminal:
+
+```sh
+python scripts/seed_devices.py
+python scripts/seed_devices.py
+python -m uvicorn app.main:app --reload
+
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+The seed identifies demo rows by name or IP address and skips duplicates. The React dashboard fetches `/api/devices`; Vite proxies that path to FastAPI. It displays total, online and offline counts plus the device inventory table.
+
 ## Swagger walkthrough
 
 Restart the server for a clean state. In `/docs`, use **Try it out** on `POST /devices` and submit:

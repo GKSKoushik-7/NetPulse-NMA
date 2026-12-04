@@ -97,3 +97,9 @@ def test_summary_and_probe(client):
     assert probe.json() == {"device_id": "RTR-101", "reachable": True, "simulated": True}
     assert client.get("/devices/RTR-101").json()["status"] == "offline"
     assert len(client.get("/alerts").json()) == 1
+
+
+def test_invalid_list_pagination_returns_422(client):
+    assert client.get("/devices?limit=0").status_code == 422
+    assert client.get("/devices?limit=101").status_code == 422
+    assert client.get("/devices?offset=-1").status_code == 422
