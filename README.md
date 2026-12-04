@@ -2,6 +2,8 @@
 
 A small, in-memory network monitoring architecture exercise. It does not ping devices or persist data.
 
+All registered devices and alerts are stored only in the running server process. Restarting Uvicorn resets this data completely.
+
 ## Setup and run
 
 From the NetPulse project root on Linux or macOS:

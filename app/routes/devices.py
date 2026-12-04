@@ -1,12 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
-from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
-from app.repositories.device_repository import InMemoryDeviceRepository
-from app.services.device_service import (
-    DeviceAlreadyExistsError,
-    DeviceNotFoundError,
-    DeviceService,
+from app.models import (
+    AlertResponse,
+    DeviceCreate,
+    DeviceResponse,
+    DeviceSummary,
+    ProbeResponse,
+    StatusUpdate,
 )
+from app.repositories.device_repository import InMemoryDeviceRepository
+from app.services.device_service import DeviceService
+from app.services.probe import simulate_device_probe
 
 
 router = APIRouter()
@@ -24,15 +28,17 @@ def get_service() -> DeviceService:
     responses={409: {"description": "Device ID already exists"}},
 )
 def register_device(device: DeviceCreate, service: DeviceService = Depends(get_service)):
-    try:
-        return service.register(device)
-    except DeviceAlreadyExistsError as error:
-        raise HTTPException(status_code=409, detail="Device ID already exists") from error
+    return service.register(device)
 
 
 @router.get("/devices", response_model=list[DeviceResponse])
 def list_devices(service: DeviceService = Depends(get_service)):
     return service.list()
+
+
+@router.get("/devices/summary", response_model=DeviceSummary)
+def get_device_summary(service: DeviceService = Depends(get_service)):
+    return service.get_device_summary()
 
 
 @router.get(
@@ -41,10 +47,7 @@ def list_devices(service: DeviceService = Depends(get_service)):
     responses={404: {"description": "Device not found"}},
 )
 def get_device(device_id: str, service: DeviceService = Depends(get_service)):
-    try:
-        return service.get(device_id)
-    except DeviceNotFoundError as error:
-        raise HTTPException(status_code=404, detail="Device not found") from error
+    return service.get(device_id)
 
 
 @router.patch(
@@ -55,10 +58,17 @@ def get_device(device_id: str, service: DeviceService = Depends(get_service)):
 def update_device_status(
     device_id: str, update: StatusUpdate, service: DeviceService = Depends(get_service)
 ):
-    try:
-        return service.update_status(device_id, update.status)
-    except DeviceNotFoundError as error:
-        raise HTTPException(status_code=404, detail="Device not found") from error
+    return service.update_status(device_id, update.status)
+
+
+@router.get(
+    "/devices/{device_id}/probe",
+    response_model=ProbeResponse,
+    responses={404: {"description": "Device not found"}},
+)
+async def probe_device(device_id: str, service: DeviceService = Depends(get_service)):
+    service.get_device(device_id)
+    return await simulate_device_probe(device_id)
 
 
 @router.get("/alerts", response_model=list[AlertResponse])
