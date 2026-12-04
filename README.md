@@ -1,8 +1,8 @@
 # NetPulse
 
-A small, in-memory network monitoring architecture exercise. It does not ping devices or persist data.
+A small FastAPI network monitoring architecture exercise. Device and alert data persist in the local SQLite database `netpulse.db`; it does not connect to real devices or an external database.
 
-All registered devices and alerts are stored only in the running server process. Restarting Uvicorn resets this data completely.
+Registered devices and alerts are stored in `netpulse.db` and survive a Uvicorn restart.
 
 ## Setup and run
 
@@ -39,11 +39,11 @@ Restart the server for a clean state. In `/docs`, use **Try it out** on `POST /d
 
 Expect 201. Run `PATCH /devices/{device_id}/status` with `RTR-101` and `{"status":"offline"}`; expect 200 and the offline status. Run `GET /alerts` to see one alert. Repeat the PATCH and GET; the alert count remains one. Re-registering the same ID returns 409. If the ID already exists, restart the server or use another ID such as `RTR-102`.
 
-## Architecture
+## Architecture and runtime
 
-- Routes validate requests through models, call the service, and translate business errors into HTTP responses.
-- The service enforces duplicate and missing-device rules and detects online-to-offline transitions.
-- The repository owns the instance-level device dictionary and alert list, returning copies to callers.
-- The event function builds a UTC alert and saves it through the repository.
+- Routes validate requests through Pydantic models and call `DeviceService`.
+- `DeviceService` owns duplicate, missing-device, summary, and online-to-offline alert rules.
+- `SQLAlchemyDeviceRepository` converts ORM rows to and from the existing Pydantic response models.
+- Each request receives one SQLAlchemy `Session`. Successful requests commit once; exceptions roll back and close the session.
 
-FastAPI generates `/openapi.json` from route declarations and Pydantic models, including examples and response codes; Swagger UI displays that contract. The layers run together as one deployable modular monolith. A future database repository can implement the same methods and be injected into the service without changing its business rules. In-memory data is shared across requests in one process and is lost on restart; separate server processes do not share state. This is a learning exercise, not a production monitoring system.
+Uvicorn is the ASGI server and `app.main:app` is the FastAPI ASGI application. ASGI supports async endpoints, including the non-mutating simulated probe. A synchronous SQLAlchemy lookup may block the async event loop, so this small lab accepts that trade-off; production code could move database work to sync route handlers or worker threads. WSGI is the older synchronous Python web interface that ASGI extends for async operation.

@@ -1,11 +1,15 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from app.db.database import engine
+from app.db.models import Base
 from app.routes.devices import router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
 
 
-app = FastAPI(title="NetPulse", description="An in-memory device-monitoring API")
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="NetPulse", description="A persistent SQLite device-monitoring API")
 
 
 @app.exception_handler(DeviceAlreadyExistsError)

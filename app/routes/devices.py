@@ -8,17 +8,19 @@ from app.models import (
     ProbeResponse,
     StatusUpdate,
 )
-from app.repositories.device_repository import InMemoryDeviceRepository
+from sqlalchemy.orm import Session
+
+from app.db.database import get_session
+from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
 from app.services.device_service import DeviceService
 from app.services.probe import simulate_device_probe
 
 
 router = APIRouter()
-service = DeviceService(InMemoryDeviceRepository())
 
 
-def get_service() -> DeviceService:
-    return service
+def get_service(session: Session = Depends(get_session, scope="function")) -> DeviceService:
+    return DeviceService(SQLAlchemyDeviceRepository(session))
 
 
 @router.post(
